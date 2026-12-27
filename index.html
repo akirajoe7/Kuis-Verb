@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kuis Kata Kerja N4</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#020617;color:#e2e8f0;font:15px/1.5 system-ui,"Noto Sans JP",sans-serif;padding:14px}
+main{max-width:760px;margin:auto}
+.card{background:#0f172a;border:1px solid #1e293b;border-radius:18px;padding:18px;margin-bottom:16px}
+h1{font-size:22px;margin:12px 0 4px}
+.muted{color:#94a3b8;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.stat{border:1px solid #1e293b;border-radius:12px;padding:12px}
+.stat b{display:block;font-size:24px;color:#34d399}
+.bar{height:10px;background:#1e293b;border-radius:9px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:#34d399;width:0}
+button{font:inherit;font-weight:600;font-size:13px;color:#e2e8f0;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:9px 14px;cursor:pointer}
+button.on{background:#4f46e5}
+.red{background:#3f1425;color:#fda4af}.gold{background:#3a2a10;color:#fcd34d}
+.opt{display:block;width:100%;text-align:left;background:#020617;margin-top:10px;font-size:16px;padding:13px}
+.opt span{display:inline-block;width:28px;background:#1e293b;border-radius:7px;text-align:center;margin-right:10px}
+.opt.ok{border-color:#34d399;background:#052e21}
+.opt.no{border-color:#fb7185;background:#3f1425}
+.q{font-size:19px;margin-top:10px}
+.q mark{background:#064e3b;color:#d1fae5;border-bottom:2px solid #34d399;border-radius:5px;padding:1px 6px;font-weight:700}
+.head{display:flex;justify-content:space-between}
+.note{margin-top:12px;border-left:3px solid #818cf8;padding-left:10px;font-size:14px}
+textarea{width:100%;height:140px;margin-top:10px;background:#020617;color:#e2e8f0}
+</style>
+</head>
+<body>
+<main>
+<section class="card">
+  <div class="muted">156 Kata Kerja • <span id="total"></span> Soal • <span id="store"></span></div>
+  <h1>Tes Kata Kerja Bahasa Jepang N4</h1>
+  <div class="muted">Pilih jawaban A–D atau tekan tombol 1–4.</div>
+  <div class="stats" id="stats"></div>
+  <div class="row muted" style="justify-content:space-between"><span id="shown"></span><span id="rev" style="color:#fda4af"></span></div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="row" id="tipe"></div>
+  <div class="row" id="levels"></div>
+  <div class="row" id="status"></div>
+  <div class="row">
+    <button class="red" id="bReview">Mode Review Salah</button>
+    <button class="gold" id="bShuffle">Acak Soal</button>
+    <button id="bNote">Sembunyikan Catatan</button>
+    <button id="bLang">Bahasa: ID + JP</button>
+    <button id="bExport">Export JSON</button>
+    <button class="red" id="bReset">Reset Progres</button>
+  </div>
+  <textarea id="out" hidden readonly></textarea>
+</section>
+<div id="list"></div>
+</main>
+<script>
+const V=[["合う","あう","cocok, sesuai","あいます","あって",0],["上がる","あがる","naik, meningkat","あがります","あがって",0],["空く","あく","kosong, lowong","あきます","あいて",0],["集まる","あつまる","berkumpul","あつまります","あつまって",0],["謝る","あやまる","meminta maaf","あやまります","あやまって",0],["急ぐ","いそぐ","bergegas","いそぎます","いそいで",0],["祈る","いのる","berdoa","いのります","いのって",0],["動く","うごく","bergerak","うごきます","うごいて",0],["打つ","うつ","memukul","うちます","うって",0],["写す","うつす","menyalin, memotret","うつします","うつして",0],["移る","うつる","berpindah","うつります","うつって",0],["選ぶ","えらぶ","memilih","えらびます","えらんで",0],["送る","おくる","mengirim","おくります","おくって",0],["起こす","おこす","membangunkan, menyebabkan","おこします","おこして",0],["行なう","おこなう","melakukan, mengadakan","おこないます","おこなって",0],["怒る","おこる","marah","おこります","おこって",0],["落とす","おとす","menjatuhkan","おとします","おとして",0],["踊る","おどる","menari","おどります","おどって",0],["驚く","おどろく","terkejut","おどろきます","おどろいて",0],["思い出す","おもいだす","mengingat","おもいだします","おもいだして",0],["思う","おもう","berpikir, merasa","おもいます","おもって",0],["折る","おる","mematahkan, melipat","おります","おって",0],["飾る","かざる","menghias","かざります","かざって",0],["勝つ","かつ","menang","かちます","かって",0],["かまう","かまう","peduli, mengganggu","かまいます","かまって",0],["噛む","かむ","menggigit","かみます","かんで",0],["乾く","かわく","kering","かわきます","かわいて",0],["変わる","かわる","berubah","かわります","かわって",0],["決まる","きまる","diputuskan","きまります","きまって",0],["込む","こむ","ramai, padat","こみます","こんで",0],["壊す","こわす","merusak","こわします","こわして",0],["探す","さがす","mencari","さがします","さがして",0],["騒ぐ","さわぐ","ribut","さわぎます","さわいで",0],["触る","さわる","menyentuh","さわります","さわって",0],["しかる","しかる","memarahi","しかります","しかって",0],["進む","すすむ","maju","すすみます","すすんで",0],["滑る","すべる","tergelincir","すべります","すべって",0],["済む","すむ","selesai","すみます","すんで",0],["足す","たす","menambah","たします","たして",0],["楽しむ","たのしむ","menikmati","たのしみます","たのしんで",0],["付く","つく","menempel","つきます","ついて",0],["続く","つづく","berlanjut","つづきます","つづいて",0],["包む","つつむ","membungkus","つつみます","つつんで",0],["釣る","つる","memancing","つります","つって",0],["手伝う","てつだう","membantu","てつだいます","てつだって",0],["通る","とおる","melewati","とおります","とおって",0],["止まる","とまる","berhenti","とまります","とまって",0],["直す","なおす","memperbaiki","なおします","なおして",0],["治る","なおる","sembuh","なおります","なおって",0],["直る","なおる","diperbaiki","なおります","なおって",0],["泣く","なく","menangis","なきます","ないて",0],["亡くなる","なくなる","meninggal","なくなります","なくなって",0],["無くなる","なくなる","hilang","なくなります","なくなって",0],["鳴る","なる","berbunyi","なります","なって",0],["盗む","ぬすむ","mencuri","ぬすみます","ぬすんで",0],["塗る","ぬる","mengecat","ぬります","ぬって",0],["眠る","ねむる","tidur","ねむります","ねむって",0],["残る","のこる","tersisa","のこります","のこって",0],["運ぶ","はこぶ","mengangkut","はこびます","はこんで",0],["払う","はらう","membayar","はらいます","はらって",0],["光る","ひかる","bersinar","ひかります","ひかって",0],["引っ越す","ひっこす","pindah rumah","ひっこします","ひっこして",0],["開く","ひらく","membuka","ひらきます","ひらいて",0],["拾う","ひろう","memungut","ひろいます","ひろって",0],["太る","ふとる","gemuk","ふとります","ふとって",0],["踏む","ふむ","menginjak","ふみます","ふんで",0],["降り出す","ふりだす","mulai turun hujan","ふりだします","ふりだして",0],["間に合う","まにあう","tepat waktu","まにあいます","まにあって",0],["回る","まわる","berputar","まわります","まわって",0],["見つかる","みつかる","ditemukan","みつかります","みつかって",0],["向かう","むかう","menuju","むかいます","むかって",0],["戻る","もどる","kembali","もどります","もどって",0],["貰う","もらう","menerima","もらいます","もらって",0],["焼く","やく","memanggang, membakar","やきます","やいて",0],["役に立つ","やくにたつ","berguna","やくにたちます","やくにたって",0],["止む","やむ","berhenti (hujan, dll)","やみます","やんで",0],["寄る","よる","mampir, mendekat","よります","よって",0],["喜ぶ","よろこぶ","senang","よろこびます","よろこんで",0],["沸かす","わかす","mendidihkan","わかします","わかして",0],["沸く","わく","mendidih","わきます","わいて",0],["笑う","わらう","tertawa","わらいます","わらって",0],["あげる","あげる","memberi, menaikkan","あげます","あげて",1],["集める","あつめる","mengumpulkan","あつめます","あつめて",1],["生きる","いきる","hidup","いきます","いきて",1],["いじめる","いじめる","mengganggu, menindas","いじめます","いじめて",1],["植える","うえる","menanam","うえます","うえて",1],["受ける","うける","menerima, mengikuti","うけます","うけて",1],["遅れる","おくれる","terlambat","おくれます","おくれて",1],["落ちる","おちる","jatuh","おちます","おちて",1],["下りる","おりる","turun","おります","おりて",1],["折れる","おれる","patah","おれます","おれて",1],["変える","かえる","mengubah","かえます","かえて",1],["掛ける","かける","menggantungkan, menaburkan","かけます","かけて",1],["片付ける","かたづける","merapikan","かたづけます","かたづけて",1],["考える","かんがえる","berpikir","かんがえます","かんがえて",1],["聞こえる","きこえる","terdengar","きこえます","きこえて",1],["決める","きめる","memutuskan","きめます","きめて",1],["比べる","くらべる","membandingkan","くらべます","くらべて",1],["暮れる","くれる","menjadi gelap","くれます","くれて",1],["くれる","くれる","memberi (untuk saya)","くれます","くれて",1],["壊れる","こわれる","rusak","こわれます","こわれて",1],["下げる","さげる","menurunkan","さげます","さげて",1],["知らせる","しらせる","memberitahukan","しらせます","しらせて",1],["調べる","しらべる","memeriksa, mencari tahu","しらべます","しらべて",1],["過ぎる","すぎる","melewati, lewat","すぎます","すぎて",1],["捨てる","すてる","membuang","すてます","すてて",1],["育てる","そだてる","membesarkan, mendidik","そだてます","そだてて",1],["倒れる","たおれる","jatuh, roboh","たおれます","たおれて",1],["尋ねる","たずねる","bertanya","たずねます","たずねて",1],["訪ねる","たずねる","mengunjungi","たずねます","たずねて",1],["立てる","たてる","mendirikan, menegakkan","たてます","たてて",1],["建てる","たてる","membangun","たてます","たてて",1],["足りる","たりる","cukup","たります","たりて",1],["捕まえる","つかまえる","menangkap","つかまえます","つかまえて",1],["漬ける","つける","merendam","つけます","つけて",1],["伝える","つたえる","menyampaikan","つたえます","つたえて",1],["続ける","つづける","melanjutkan","つづけます","つづけて",1],["連れる","つれる","membawa (orang)","つれます","つれて",1],["届ける","とどける","mengantarkan","とどけます","とどけて",1],["止める","とめる","menghentikan","とめます","とめて",1],["取り替える","とりかえる","menukar, mengganti","とりかえます","とりかえて",1],["投げる","なげる","melempar","なげます","なげて",1],["慣れる","なれる","terbiasa","なれます","なれて",1],["逃げる","にげる","kabur","にげます","にげて",1],["似る","にる","mirip","にます","にて",1],["濡れる","ぬれる","basah","ぬれます","ぬれて",1],["乗り換える","のりかえる","transit, ganti kendaraan","のりかえます","のりかえて",1],["始める","はじめる","memulai","はじめます","はじめて",1],["冷える","ひえる","menjadi dingin","ひえます","ひえて",1],["増える","ふえる","bertambah","ふえます","ふえて",1],["褒める","ほめる","memuji","ほめます","ほめて",1],["負ける","まける","kalah","まけます","まけて",1],["間違える","まちがえる","salah, keliru","まちがえます","まちがえて",1],["見える","みえる","terlihat","みえます","みえて",1],["見つける","みつける","menemukan","みつけます","みつけて",1],["迎える","むかえる","menyambut","むかえます","むかえて",1],["痩せる","やせる","kurus","やせます","やせて",1],["止める","やめる","menghentikan, berhenti","やめます","やめて",1],["揺れる","ゆれる","bergoyang","ゆれます","ゆれて",1],["汚れる","よごれる","kotor","よごれます","よごれて",1],["別れる","わかれる","berpisah","わかれます","わかれて",1],["割れる","われる","pecah","われます","われて",1],["致す","いたす","melakukan (sopan)","いたします","いたして",2],["いただく","いただく","menerima (sopan)","いただきます","いただいて",2],["いらっしゃる","いらっしゃる","datang, pergi (sopan)","いらっしゃいます","いらっしゃって",2],["伺う","うかがう","bertanya, berkunjung (sopan)","うかがいます","うかがって",2],["おいでになる","おいでになる","datang, pergi (sopan)","おいでになります","おいでになって",2],["おっしゃる","おっしゃる","berkata (sopan)","おっしゃいます","おっしゃって",2],["くださる","くださる","memberi (sopan)","くださいます","くださって",2],["ご覧になる","ごらんになる","melihat (sopan)","ごらんになります","ごらんになって",2],["差し上げる","さしあげる","memberi (sopan)","さしあげます","さしあげて",2],["なさる","なさる","melakukan (sopan)","なさいます","なさって",2],["参る","まいる","pergi (sopan)","まいります","まいって",2],["召し上がる","めしあがる","makan (sopan)","めしあがります","めしあがって",2],["申し上げる","もうしあげる","berkata (sopan)","もうしあげます","もうしあげて",2],["申す","もうす","bernama, berkata (sopan)","もうします","もうして",2]];
+const mixc=a=>[...a].sort(()=>Math.random()-.5);
+const head=m=>m.split(/[ ,]/)[0];
+const Q=[];
+const add=(v,jenis,r,d)=>{const [w,k,m,ms,te,g]=v;Q.push({id:Q.length,w,yomi:k,m,g,jenis,r,o:[r,...d],s:'＿',t:'ます: '+ms+' • て: '+te})};
+V.forEach(v=>{const [w,k,m,ms,te]=v;
+  add(v,'arti',m,mixc(V.filter(x=>x[0]!==w&&head(x[2])!==head(m))).slice(0,3).map(x=>x[2]));
+  if(w!==k){const score=x=>(x[1].at(-1)===k.at(-1)?2:0)+(x[1][0]===k[0]?2:0)+(x[1].length===k.length?1:0)+Math.random();
+    const bad=V.filter(x=>x[0]===w).map(x=>x[1]);
+    add(v,'baca',k,[...new Set(V.map(x=>[x[1],score(x)]).filter(x=>!bad.includes(x[0])).sort((a,b)=>b[1]-a[1]).map(x=>x[0]))].slice(0,3))}
+  const stem=k.slice(0,-1);
+  add(v,'te',te,mixc(['って','んで','いて','いで','して','て',k.slice(-1)+'て'].map(e=>stem+e).filter(x=>x!==te)).filter((x,i,a)=>a.indexOf(x)===i).slice(0,3));
+});
+let tipe='arti';
+const GROUPS=['Golongan 1','Golongan 2','Keigo'];
+const KEY='verb-n4-v1';
+let P={},canStore=true;
+try{localStorage.setItem(KEY+'t','1');localStorage.removeItem(KEY+'t')}catch(e){canStore=false}
+try{P=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+let level=-1,status='all',notes=true,indo=true,order=[...Q],view=[],armed=false;
+const $=id=>document.getElementById(id);
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+Q.forEach(q=>mix(q.o));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+const state=q=>P[q.id];
+function filter(){
+  view=order.filter(q=>{const s=state(q);
+    return (tipe==='all'||q.jenis===tipe)&&(level<0||q.g===level)&&(status==='all'||(status==='new'&&!(s&&s.pick))||(status==='bad'&&s&&s.ok===false)||(status==='good'&&s&&s.ok))});
+}
+function stats(){
+  const good=Q.filter(q=>state(q)?.ok).length;
+  let tries=0,right=0;Object.values(P).forEach(s=>{tries+=s.n;right+=s.c});
+  const box=(t,v,sub)=>`<div class="stat"><span class="muted">${t}</span><b>${v}</b><span class="muted">${sub}</span></div>`;
+  $('stats').innerHTML=box('Sudah Dikuasai',good+' / '+Q.length,Math.round(good/Q.length*100)+'% dikuasai')
+    +box('Akurasi Jawaban',(tries?Math.round(right/tries*100):0)+'%',tries+' dijawab')
+    +GROUPS.map((n,g)=>{const a=Q.filter(q=>q.g===g);return box(n,a.filter(q=>state(q)?.ok).length+' / '+a.length,'Dikuasai')}).join('');
+  $('bar').style.width=good/Q.length*100+'%';
+  $('rev').textContent='Perlu review: '+Q.filter(q=>state(q)?.ok===false).length;
+  $('shown').textContent='Menampilkan '+view.length+' soal';
+}
+function cardHTML(q){
+  const s=state(q),done=s&&s.pick;
+  return `<div class="head muted"><span>#${q.id+1}</span><span>${done?(s.ok?'✅ Benar':'❌ Salah'):'Belum'}</span></div>
+  <div class="q">${q.s.replace('＿',`<mark>${q.w}</mark>`)}</div><div class="muted">${{arti:'Apa artinya?',baca:'Bagaimana cara bacanya?',te:'Apa bentuk て-nya?'}[q.jenis]}</div>`
+  +q.o.map((o,i)=>`<button class="opt ${done?(o===q.r?'ok':o===s.pick?'no':''):''}" data-q="${q.id}" data-i="${i}"><span>${'ABCD'[i]}</span>${o}</button>`).join('')
+  +(done&&notes?`<div class="note"><b>${q.w}（${q.yomi||q.r}）</b>${indo?` — ${q.m}<br><span class="muted">${q.t}</span>`:''}</div>`:'')
+  +(done&&!s.ok?`<div class="row"><button data-retry="${q.id}">Coba lagi</button></div>`:'');
+}
+function chips(el,label,items,cur,set){
+  el.innerHTML=`<span class="muted">${label}</span>`;
+  items.forEach(([v,t])=>{const b=document.createElement('button');b.textContent=t;if(v===cur)b.className='on';b.onclick=()=>{set(v);render()};el.append(b)});
+}
+function render(){
+  filter();
+  chips($('tipe'),'Jenis:',[['all','Semua'],['arti','Tebak Arti'],['baca','Cara Baca'],['te','Bentuk て']],tipe,v=>tipe=v);
+  chips($('levels'),'Golongan:',[[-1,'Semua'],...GROUPS.map((n,g)=>[g,n])],level,v=>level=v);
+  chips($('status'),'Status:',[['all','Semua'],['new','Belum Dijawab'],['bad','Salah / Review'],['good','Sudah Hafal']],status,v=>status=v);
+  $('list').innerHTML=view.map(q=>`<section class="card" id="c${q.id}">${cardHTML(q)}</section>`).join('')||'<div class="card">Tidak ada soal di filter ini.</div>';
+  stats();
+}
+const redraw=q=>{$('c'+q.id).innerHTML=cardHTML(q);stats()};
+function answer(q,i){
+  const s=P[q.id]||{n:0,c:0};
+  if(s.pick)return;
+  s.pick=q.o[i];s.ok=s.pick===q.r;s.n++;if(s.ok)s.c++;
+  P[q.id]=s;save();redraw(q);
+}
+function retry(q){delete P[q.id].pick;mix(q.o)}
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.retry){const q=Q[b.dataset.retry];retry(q);save();redraw(q)}
+  else answer(Q[b.dataset.q],+b.dataset.i)};
+document.onkeydown=e=>{if(!['1','2','3','4'].includes(e.key)||e.ctrlKey||e.metaKey)return;
+  const q=view.find(q=>!state(q)?.pick);if(q){answer(q,e.key-1);$('c'+q.id).scrollIntoView({block:'center'})}};
+$('bReview').onclick=()=>{Q.forEach(q=>{if(state(q)?.ok===false)retry(q)});save();tipe='all';level=-1;status='bad';render()};
+$('bShuffle').onclick=()=>{mix(order);Q.forEach(q=>mix(q.o));render()};
+$('bNote').onclick=e=>{notes=!notes;e.target.textContent=notes?'Sembunyikan Catatan':'Tampilkan Catatan';render()};
+$('bLang').onclick=e=>{indo=!indo;e.target.textContent='Bahasa: '+(indo?'ID + JP':'JP saja');render()};
+$('bExport').onclick=()=>{
+  const json=JSON.stringify(Q.map(q=>({jenis:q.jenis,kanji:q.w,baca:q.yomi||q.r,arti:q.m,progres:state(q)||null})),null,2);
+  $('out').hidden=false;$('out').value=json;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download='progres-verb-n4.json';a.click()};
+$('bReset').onclick=e=>{const b=e.target;
+  if(!armed){armed=true;b.textContent='Klik lagi untuk reset';setTimeout(()=>{armed=false;b.textContent='Reset Progres'},3000);return}
+  armed=false;b.textContent='Reset Progres';P={};save();status='all';render()};
+$('store').textContent=canStore?'localStorage aktif':'localStorage tidak aktif';
+$('total').textContent=Q.length;
+render();
+</script>
+</body>
+</html>
